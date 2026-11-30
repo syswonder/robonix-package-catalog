@@ -165,8 +165,10 @@ packages:
     repo: https://github.com/syswonder/skill-pick-depth-grasp-rbnx
   - name: robonix.primitive.deep_robotics.lynx_s10.quadruped
     repo: https://github.com/syswonder/primitive-deep_robotics-lynx_s10-quadruped-rbnx
-  - name: robonix.primitive.aubo.i_series.arm
-    repo: https://github.com/syswonder/primitive-aubo-i_series-arm-rbnx
+  - name: robonix.primitive.aubo.i5h.arm
+    repo: https://github.com/syswonder/primitive-aubo-i5h-arm-rbnx
+  - name: robonix.primitive.aubo.i10h.arm
+    repo: https://github.com/syswonder/primitive-aubo-i10h-arm-rbnx
   - name: robonix.primitive.hikrobot.mv.camera
     repo: https://github.com/syswonder/primitive-hikrobot-mv-camera-rbnx
   - name: robonix.primitive.jodell.rg.gripper
