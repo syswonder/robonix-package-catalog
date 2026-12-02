@@ -1064,6 +1064,81 @@ class DeploymentDependencyWarningTests(unittest.TestCase):
         self.assertEqual(robot["deployment_warnings"][0]["section"], "manifest")
         self.assertIn("last-known-good", robot["deployment_warnings"][0]["reason"])
 
+    def test_a_listed_entry_whose_repository_broke_keeps_its_published_record(self):
+        cached = {
+            "name": "robonix.robot.example",
+            "catalog_type": "robot",
+            "version": "0.1.0",
+            "description": "Example robot",
+            "license": "Apache-2.0",
+            "tags": ["robot"],
+            "maintainers": ["Example <example@example.com>"],
+            "repo": "https://github.com/syswonder/example-robot",
+            "default_branch": "main",
+            "deployment_status": "ok",
+            "deployment_warnings": [],
+        }
+        entry = {
+            "name": "robonix.robot.example",
+            "repo": "https://github.com/syswonder/example-robot",
+            "_catalog_type": "robot",
+        }
+
+        def missing_manifest(*_args, **_kwargs):
+            BUILD_CATALOG.fail(
+                "GitHub request failed after 1 attempts: 404: "
+                "https://api.github.com/repos/syswonder/example-robot/contents/robonix_manifest.yaml"
+            )
+
+        def run(baseline: bool):
+            keys = {BUILD_CATALOG.catalog_entry_key(entry)} if baseline else set()
+            with mock.patch.object(BUILD_CATALOG, "read_catalog", return_value=[entry]), \
+                    mock.patch.object(BUILD_CATALOG, "load_remote_manifest", side_effect=missing_manifest), \
+                    mock.patch.object(BUILD_CATALOG.urllib.request, "urlopen", return_value=published(cached)), \
+                    mock.patch("sys.stderr", new=io.StringIO()):
+                return BUILD_CATALOG.collect(Path("catalog.yaml"), keys)
+
+        # A new or changed entry still has to point at a working repository.
+        with self.assertRaises(SystemExit):
+            run(baseline=False)
+
+        robot = run(baseline=True)[0]
+        self.assertEqual(robot["version"], "0.1.0")
+        self.assertEqual(robot["deploy_dependencies"], [])
+        self.assertEqual(robot["deployment_status"], "warning")
+        self.assertEqual(robot["deployment_warnings"][0]["section"], "repository")
+        self.assertIn("robonix_manifest.yaml", robot["deployment_warnings"][0]["reason"])
+        self.assertIn("last-known-good", robot["deployment_warnings"][0]["reason"])
+
+    def test_a_listed_package_whose_repository_broke_is_flagged(self):
+        cached = {
+            "name": "robonix.skill.example",
+            "catalog_type": "package",
+            "kind": "skill",
+            "version": "0.2.0",
+            "description": "Example skill",
+            "license": "MIT",
+            "tags": ["skill"],
+            "maintainers": ["Example <example@example.com>"],
+            "repo": "https://github.com/syswonder/example-skill",
+            "default_branch": "main",
+            "capabilities": ["robonix/skill/example/run"],
+            "catalog_status": "ok",
+            "catalog_warnings": [],
+        }
+        entry = {"name": "robonix.skill.example", "repo": "https://github.com/syswonder/example-skill"}
+        with mock.patch.object(BUILD_CATALOG, "read_catalog", return_value=[entry]), \
+                mock.patch.object(
+                    BUILD_CATALOG, "load_remote_manifest",
+                    side_effect=lambda *_a, **_k: BUILD_CATALOG.fail("404: package_manifest.yaml"),
+                ), \
+                mock.patch.object(BUILD_CATALOG.urllib.request, "urlopen", return_value=published(cached)), \
+                mock.patch("sys.stderr", new=io.StringIO()):
+            package = BUILD_CATALOG.collect(Path("catalog.yaml"), {BUILD_CATALOG.catalog_entry_key(entry)})[0]
+        self.assertEqual(package["capabilities"], ["robonix/skill/example/run"])
+        self.assertEqual(package["catalog_status"], "warning")
+        self.assertEqual(package["catalog_warnings"][-1]["section"], "repository")
+
     def test_dependency_resolution_is_strict_and_catalog_aware(self):
         packages = [
             {
