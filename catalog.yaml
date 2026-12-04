@@ -186,6 +186,8 @@ robots:
     repo: https://github.com/syswonder/robot-dobot-nova2
   - name: robonix.robot.dobot.nova5
     repo: https://github.com/syswonder/robot-dobot-nova5
+  - name: robonix.robot.dobot.nova2_dual_chem
+    repo: https://github.com/yanggoumao2/robot-dobot-nova2_dual_chem
   - name: robonix.robot.agilex.piper_rk3588
     repo: https://github.com/syswonder/robot-agilex-piper-rk3588
   - name: robonix.robot.mirrorme.bpx
