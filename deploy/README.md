@@ -8,8 +8,7 @@ the latest successful main build's `github-pages` artifact and uploads it over
 SSH. It can also be run manually. No rebuild is performed on the China host.
 Before publication, the receiver localizes HTML links and examples for the
 existing mainland homepage, Hub and package catalog, and adds the same ICP
-and public-security filing links as `robonix.cn`. Documentation stays at
-`book.robonix.ai` until a mainland docs site exists. Catalog JSON is unchanged.
+and public-security filing links as `robonix.cn`. Documentation and CI-report links also use their `.cn` hosts. Catalog JSON is unchanged.
 
 Repository Actions secrets:
 
@@ -53,3 +52,31 @@ curl --resolve packages.robonix.cn:80:59.110.140.91 http://packages.robonix.cn/
 
 To roll back, atomically point `current` to one of the retained release
 directories; no Nginx reload is needed.
+
+## Other mainland sites
+
+The same host also serves `book.robonix.cn` and `ci-reports.robonix.cn`.
+Their forced SSH commands use `receive_static.py`, installed root-owned as
+`/usr/local/bin/receive-robonix-static`, with fixed arguments:
+
+- `book-deploy`: `/var/www/book.robonix.cn book`
+- `reports-deploy`: `/var/www/ci-reports.robonix.cn reports`
+
+The book repository's `sync-cn.yml` consumes successful main-branch Pages
+artifacts after its existing complete documentation build, including Rust and
+Python API documentation. The reports repository's `sync-cn.yml` publishes the
+static main branch after pushes and checks every 30 minutes, skipping upload
+when `source-revision.txt` matches. Raw report JSON remains unchanged. Each
+repository has its own restricted deployment key and verified host key secrets.
+
+The static receiver localizes HTML, JavaScript, stylesheets and sitemap URLs;
+the book's search JSON is localized too. Filing links are outside the React
+root so hydration does not remove them. TLS is configured for both hosts with
+the shared Certbot renewal reload hook.
+
+The main website's existing server-side builder at
+`~/robonix-cn-sync/build-web.sh` calls `localize-source.py` before compiling
+Next.js, so HTML and client-side navigation agree. Hub's host Nginx virtual
+host localizes frontend HTML/JavaScript, with a module query version to avoid
+reusing cached international links. Hub's existing portal configuration
+already supplies the mainland ICP and police filing numbers.

@@ -11,7 +11,7 @@ import tarfile
 import tempfile
 
 
-CN_DOMAIN = re.compile(r"(?<![\w.-])(packages\.robonix|hub\.robonix|robonix)\.ai(?![\w.-])")
+CN_DOMAIN = re.compile(r"(?<![\w.-])(packages\.robonix|hub\.robonix|book\.robonix|ci-reports\.robonix|robonix)\.ai(?![\w.-])")
 CN_FILING = '''<div id="cn-filing" class="container-xxl d-flex flex-wrap justify-content-center gap-3 mt-3 small">
   <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">浙ICP备2023005800号-2</a>
   <a href="https://beian.mps.gov.cn/#/query/webSearch?code=33010902005384" target="_blank" rel="noopener noreferrer"><img src="https://robonix.cn/images/police-filing.png" width="20" height="20" alt="" loading="lazy"> 浙公网安备33010902005384号</a>
@@ -19,7 +19,7 @@ CN_FILING = '''<div id="cn-filing" class="container-xxl d-flex flex-wrap justify
 
 
 def localize_html(page: str) -> str:
-    # Only map existing mainland sites. book.robonix.ai remains the docs host.
+    # Mainland sites link to their mainland counterparts.
     page = CN_DOMAIN.sub(r"\1.cn", page)
     if 'id="cn-filing"' not in page:
         page = page.replace("</footer>", CN_FILING + "\n</footer>")

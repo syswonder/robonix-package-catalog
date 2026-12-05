@@ -37,7 +37,7 @@ class ReceiverTests(unittest.TestCase):
         self.assertIn('https://packages.robonix.cn/api/v1/packages.json', result)
         self.assertIn('https://robonix.cn/', result)
         self.assertIn('https://hub.robonix.cn/', result)
-        self.assertIn('https://book.robonix.ai/', result)
+        self.assertIn('https://book.robonix.cn/', result)
         self.assertIn('浙ICP备2023005800号-2', result)
         self.assertIn('浙公网安备33010902005384号', result)
         self.assertEqual(result, MODULE.localize_html(result))
