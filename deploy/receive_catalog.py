@@ -3,11 +3,27 @@
 import fcntl
 import json
 import os
+import re
 from pathlib import Path, PurePosixPath
 import shutil
 import sys
 import tarfile
 import tempfile
+
+
+CN_DOMAIN = re.compile(r"(?<![\w.-])(packages\.robonix|hub\.robonix|robonix)\.ai(?![\w.-])")
+CN_FILING = '''<div id="cn-filing" class="container-xxl d-flex flex-wrap justify-content-center gap-3 mt-3 small">
+  <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">浙ICP备2023005800号-2</a>
+  <a href="https://beian.mps.gov.cn/#/query/webSearch?code=33010902005384" target="_blank" rel="noopener noreferrer"><img src="https://robonix.cn/images/police-filing.png" width="20" height="20" alt="" loading="lazy"> 浙公网安备33010902005384号</a>
+</div>'''
+
+
+def localize_html(page: str) -> str:
+    # Only map existing mainland sites. book.robonix.ai remains the docs host.
+    page = CN_DOMAIN.sub(r"\1.cn", page)
+    if 'id="cn-filing"' not in page:
+        page = page.replace("</footer>", CN_FILING + "\n</footer>")
+    return page
 
 
 def receive(root: Path) -> None:
@@ -40,6 +56,8 @@ def receive(root: Path) -> None:
                         target.chmod(0o644)
             if not (stage / "index.html").is_file():
                 raise ValueError("Missing homepage")
+            for page in stage.rglob("*.html"):
+                page.write_text(localize_html(page.read_text(encoding="utf-8")), encoding="utf-8")
             for name, field in [("catalog", "packages"), ("packages", "packages"), ("robots", "robots")]:
                 data = json.loads((stage / "api/v1" / (name + ".json")).read_text())
                 if not isinstance(data.get(field), list) or not data[field]:

@@ -6,6 +6,10 @@ same Pages artifact on the Nginx host `59.110.140.91`.
 After a successful `Package Catalog` main-branch build, `sync-cn.yml` downloads
 the latest successful main build's `github-pages` artifact and uploads it over
 SSH. It can also be run manually. No rebuild is performed on the China host.
+Before publication, the receiver localizes HTML links and examples for the
+existing mainland homepage, Hub and package catalog, and adds the same ICP
+and public-security filing links as `robonix.cn`. Documentation stays at
+`book.robonix.ai` until a mainland docs site exists. Catalog JSON is unchanged.
 
 Repository Actions secrets:
 
