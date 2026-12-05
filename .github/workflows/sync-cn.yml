@@ -1,0 +1,59 @@
+name: Sync catalog to China
+
+on:
+  workflow_run:
+    workflows: [Package Catalog]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  actions: read
+
+concurrency:
+  group: package-catalog-cn
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-22.04
+    steps:
+      # Resolve the newest successful main build at execution time, so an older
+      # queued workflow cannot overwrite the server with an older catalog.
+      - name: Find latest successful main build
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          run_id=$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/catalog.yml/runs?branch=main&status=success&per_page=20" --jq '[.workflow_runs[] | select(.event == "push" or .event == "schedule" or .event == "workflow_dispatch")][0].id')
+          [[ "$run_id" =~ ^[0-9]+$ ]]
+          echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with:
+          name: github-pages
+          path: artifact
+          run-id: ${{ steps.source.outputs.run_id }}
+          github-token: ${{ github.token }}
+      - name: Upload to restricted receiver
+        env:
+          DEPLOY_KEY: ${{ secrets.CATALOG_CN_DEPLOY_KEY }}
+          KNOWN_HOSTS: ${{ secrets.CATALOG_CN_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p "$HOME/.ssh"
+          printf '%s\n' "$DEPLOY_KEY" > "$HOME/.ssh/catalog_cn"
+          printf '%s\n' "$KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          trap 'rm -f "$HOME/.ssh/catalog_cn"' EXIT
+          ssh -T -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            -o ConnectTimeout=20 -o ServerAliveInterval=15 -o ServerAliveCountMax=4 \
+            -i "$HOME/.ssh/catalog_cn" catalog-deploy@59.110.140.91 < artifact/artifact.tar
+      - name: Verify deployed homepage and API
+        run: |
+          curl --fail --location --silent --show-error --retry 3 --max-time 30 \
+            --resolve packages.robonix.cn:80:59.110.140.91 --resolve packages.robonix.cn:443:59.110.140.91 http://packages.robonix.cn/ -o /dev/null
+          curl --fail --location --silent --show-error --retry 3 --max-time 30 \
+            --resolve packages.robonix.cn:80:59.110.140.91 --resolve packages.robonix.cn:443:59.110.140.91 http://packages.robonix.cn/api/v1/catalog.json \
+            | python3 -c 'import json,sys; assert json.load(sys.stdin)["packages"]'

@@ -75,9 +75,18 @@ class InvalidRemoteManifestError(RuntimeError):
         self.readme = readme
 
 
+class CatalogError(SystemExit):
+    """Raised by fail(). Uncaught, it still ends the build with status 1;
+    collect() catches it for entries already accepted into the catalog."""
+
+    def __init__(self, message: str) -> None:
+        super().__init__(1)
+        self.message = message
+
+
 def fail(msg: str) -> None:
     print(f"error: {msg}", file=sys.stderr)
-    raise SystemExit(1)
+    raise CatalogError(msg)
 
 
 def github_fetch(url: str, *, optional: bool) -> dict | None:
@@ -774,8 +783,8 @@ def layout_problems(kind: str, cap_names: list[str], root_caps: list[str] | None
                     manifest_path: str) -> list[dict]:
     """How a package's contracts break the one-kind-per-package layout.
 
-    A package is of one kind, named by its catalog name, and may provide any
-    number of that kind, one contract namespace each: seven Go2 action skills,
+    A package is of one kind, named by its catalog name, and provides at
+    least one of that kind, any number of them, one contract namespace each: seven Go2 action skills,
     or the chassis and IMU one driver board reports. It must not mix kinds; a
     service a skill needs is a package of its own. When the catalog reads a manifest other
     than package_manifest.yaml, both must declare the same capabilities, or
@@ -785,6 +794,11 @@ def layout_problems(kind: str, cap_names: list[str], root_caps: list[str] | None
     problems = []
     if kind not in KINDS:
         return problems
+    if not any(c.split("/")[1:2] == [kind] for c in cap_names):
+        problems.append({
+            "type": "no_capabilities",
+            "reason": f"declares no robonix/{kind}/ capability; a {kind} package must provide at least one",
+        })
     # Both manifests: a service left out of the catalog's manifest is still
     # in the package.
     declared = set(cap_names) | set(root_caps or [])
@@ -1361,7 +1375,12 @@ def report_catalog_warnings(packages: list[dict]) -> int:
         message = f"{package_name}: {warning.get('reason', '')}"
         print(f"warning: {message}", file=sys.stderr)
         if github_actions:
-            title = github_command_escape(f"Catalog name mismatch: {package_name}")
+            label = (
+                "Upstream repository unavailable"
+                if warning.get("section") == "repository"
+                else "Catalog name mismatch"
+            )
+            title = github_command_escape(f"{label}: {package_name}")
             print(
                 f"::warning title={title}::{github_command_escape(message)}",
                 file=sys.stderr,
@@ -1579,6 +1598,62 @@ def collect_entry(
     }
 
 
+def collect_listed_entry(
+    entry: dict,
+    baseline_keys: set[tuple[str, str, str, str, str]],
+) -> dict:
+    """Index one entry, keeping its published record if its repository broke.
+
+    A repository already accepted into the catalog can be renamed, emptied or
+    restructured at any time. That must not take the whole catalog down, so
+    such an entry keeps the record last published on the site and is flagged.
+    A new or changed entry is still checked strictly.
+    """
+    try:
+        return collect_entry(entry, baseline_keys)
+    except CatalogError as error:
+        if catalog_entry_key(entry) not in baseline_keys:
+            raise
+        reason = error.message
+    name = entry["name"]
+    cached_url = f"{SITE_URL}/api/v1/package/{urllib.parse.quote(name, safe='')}.json"
+    try:
+        with urllib.request.urlopen(cached_url, timeout=30) as response:
+            cached = json.loads(response.read().decode("utf-8"))
+    except (urllib.error.URLError, json.JSONDecodeError, OSError) as cache_error:
+        fail(
+            f"{reason} No last-known-good catalog metadata is published at "
+            f"{cached_url}: {cache_error}"
+        )
+    warning = {
+        "section": "repository",
+        "name": entry["repo"],
+        "source": entry["repo"],
+        "reason": f"{reason} Showing last-known-good catalog metadata until the repository is fixed.",
+    }
+    record = {
+        key: value
+        for key, value in cached.items()
+        if key not in ("deployment_status", "deployment_warnings")
+    }
+    record.update(
+        repo=entry["repo"],
+        deploy_dependencies=[],
+        _artwork_problems=[],
+        _image_bytes={},
+        _readme_markdown="",
+        _source_warnings=[],
+    )
+    if entry.get("path"):
+        record["path"] = entry["path"]
+    if record.get("catalog_type") == "robot":
+        record["_source_warnings"] = [warning]
+    else:
+        record["catalog_warnings"] = [*record.get("catalog_warnings", []), warning]
+        record["catalog_status"] = "warning"
+    return record
+
+
 def validate_catalog_entries(entries: list) -> list[dict]:
     """Check the shape of catalog.yaml before any network work starts.
 
@@ -1629,7 +1704,7 @@ def collect(
     entries = validate_catalog_entries(read_catalog(catalog_path))
     baseline_keys = baseline_keys or set()
     with concurrent.futures.ThreadPoolExecutor(max_workers=COLLECT_WORKERS) as pool:
-        futures = [pool.submit(collect_entry, entry, baseline_keys) for entry in entries]
+        futures = [pool.submit(collect_listed_entry, entry, baseline_keys) for entry in entries]
         out = [future.result() for future in futures]
     annotate_deploy_dependencies(out)
     validate_deploy_dependency_paths(out)
