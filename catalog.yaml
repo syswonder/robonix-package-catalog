@@ -16,8 +16,6 @@ packages:
     path: services/speech
   - name: robonix.service.voiceprint
     repo: https://github.com/syswonder/robonix
-  - name: robonix.service.voice_nav
-    repo: https://github.com/ppl3326/robonix-voice-nav
     path: services/voiceprint
   - name: robonix.service.scene_verifier
     repo: https://github.com/syswonder/robonix
@@ -129,7 +127,6 @@ packages:
     repo: https://github.com/QingFeng34048/Robonix-Skill-dataset_convert
   - name: robonix.skill.adaptive_fine-tuning_for_deployment
     repo: https://github.com/QingFeng34048/Robonix-Skill-openvla_finetune
-
   - name: robonix.primitive.dji.msdk.flight
     repo: https://github.com/1020559180/primitive-dji-msdk-flight-rbnx
   - name: robonix.service.fire_detect
@@ -176,6 +173,8 @@ packages:
     repo: https://github.com/syswonder/primitive-jodell-rg-gripper-rbnx
   - name: robonix.skill.fruit_pick
     repo: https://github.com/syswonder/skill-fruit_pick-rbnx
+  - name: robonix.skill.voice_nav  
+    repo: https://github.com/ppl3326/robonix-voice-nav
 robots:
   - name: robonix.robot.dobot.nova2
     repo: https://github.com/syswonder/robot-dobot-nova2
