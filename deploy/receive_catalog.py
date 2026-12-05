@@ -14,7 +14,7 @@ import tempfile
 CN_DOMAIN = re.compile(r"(?<![\w.-])(packages\.robonix|hub\.robonix|book\.robonix|ci-reports\.robonix|robonix)\.ai(?![\w.-])")
 CN_FILING = '''<div id="cn-filing" class="container-xxl d-flex flex-wrap justify-content-center gap-3 mt-3 small">
   <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">浙ICP备2023005800号-2</a>
-  <a href="https://beian.mps.gov.cn/#/query/webSearch?code=33010902005384" target="_blank" rel="noopener noreferrer"><img src="https://robonix.cn/images/police-filing.png" width="20" height="20" alt="" loading="lazy"> 浙公网安备33010902005384号</a>
+  <a href="https://beian.mps.gov.cn/#/query/webSearch?code=33010902005384" target="_blank" rel="noopener noreferrer"><img src="/_robonix/police-filing.webp" width="18" height="18" alt="" decoding="async"> 浙公网安备33010902005384号</a>
 </div>'''
 
 

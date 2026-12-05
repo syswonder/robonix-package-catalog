@@ -1,0 +1,60 @@
+/* Shared mainland filing row. Scope every rule to the two official links. */
+:is(div, p):has(> a[href^="https://beian.miit.gov.cn"]) {
+  box-sizing: border-box !important;
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px 20px !important;
+  width: 100% !important;
+  max-width: none !important;
+  margin: 16px 0 0 !important;
+  padding: 0 16px !important;
+  font: 400 12px/20px system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif !important;
+  text-align: center !important;
+}
+#cn-filing {
+  margin: 0 !important;
+  padding: 16px !important;
+}
+a[href^="https://beian.miit.gov.cn"],
+a[href^="https://beian.mps.gov.cn"] {
+  display: inline-flex !important;
+  flex: 0 0 auto !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  min-height: 20px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  font: inherit !important;
+  line-height: 20px !important;
+  white-space: nowrap !important;
+  text-decoration: none !important;
+  color: inherit !important;
+}
+a[href^="https://beian.miit.gov.cn"]:hover,
+a[href^="https://beian.mps.gov.cn"]:hover {
+  text-decoration: underline !important;
+}
+a[href^="https://beian.mps.gov.cn"] img {
+  display: block !important;
+  flex: 0 0 18px !important;
+  width: 18px !important;
+  height: 18px !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  object-fit: contain !important;
+  vertical-align: middle !important;
+}
+/* Docusaurus keeps this row outside its React root; visually continue its footer. */
+html.docs-wrapper #cn-filing {
+  background: #303846;
+  color: #ebedf0;
+}
+@media (max-width: 480px) {
+  :is(div, p):has(> a[href^="https://beian.miit.gov.cn"]) {
+    flex-direction: column !important;
+  }
+}

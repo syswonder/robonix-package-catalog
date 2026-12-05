@@ -80,3 +80,22 @@ Next.js, so HTML and client-side navigation agree. Hub's host Nginx virtual
 host localizes frontend HTML/JavaScript, with a module query version to avoid
 reusing cached international links. Hub's existing portal configuration
 already supplies the mainland ICP and police filing numbers.
+
+## Filing layout
+
+All five mainland virtual hosts serve `/_robonix/` from
+`/var/www/robonix-shared/`. `filing.css` is the shared, scoped layout: equal
+20px line boxes, centered 18px icons, and centered whole-link rows below
+480px. Docusaurus's filing row continues its existing dark footer background.
+The optimized police icon is stored as `police-filing.webp` in that directory;
+catalog, book and report receivers use this same-origin asset without lazy loading.
+
+Nginx inserts `/_robonix/filing.css?v=20261205-1` before `</head>` for the
+homepage and Hub, and before `<div id="cn-filing"` for the three static mirrors
+(some report documents have no explicit head). The static virtual hosts also
+translate the old cross-origin icon markup so retained releases get the fix.
+The homepage disables `gzip_static` only in its HTML-serving `location /` so
+the response filter can insert the stylesheet; dynamic gzip stays enabled.
+These host-level rules survive site synchronization. Keep the stylesheet and
+icon when reprovisioning the server, and bump the stylesheet query version
+when changing its contents.
