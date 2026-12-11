@@ -167,7 +167,7 @@ detail = json.load(urllib.request.urlopen(f"{base}/package/{mapping['name']}.jso
 
 Each package must provide `package_manifest.yaml` at its catalog `path`, or at
 the repository root when `path` is omitted.
-Each capability in it names its transport (`transport: mcp`, `grpc` or `ros2`, or a list such as `[grpc, ros2]` when the package serves the contract over several), so readers know how to call it without running the package. A new or changed catalog entry whose capabilities do not all declare a valid transport is rejected; entries already listed are kept with a warning.
+Each capability in it names its transport (`transport: mcp`, `grpc` or `ros2`, or a list such as `[grpc, ros2]` when the package serves the contract over several), so readers know how to call it without running the package. Declaring it is optional; a capability without one simply shows no transport. A transport that is declared must be one of these values, otherwise a new or changed entry is rejected and an entry already listed is kept with a warning.
 
 The catalog builder reads these fields from that file:
 

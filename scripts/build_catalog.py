@@ -758,19 +758,11 @@ def capability_transports(manifest: dict) -> dict[str, list[str]]:
 
 
 def transport_problems(manifest: dict) -> list[dict]:
-    """A capability must say how the package serves it, so the catalog can
-    tell readers without running the package."""
+    """A declared transport must be one the catalog knows. Leaving it out is
+    allowed: the page then simply shows no transport for that capability."""
     problems = []
-    declared = capability_transports(manifest)
-    for cap in manifest.get("capabilities") or []:
-        name = cap.get("name") if isinstance(cap, dict) else None
-        if not isinstance(name, str):
-            continue
-        values = declared.get(name)
-        if values is None:
-            problems.append({"type": "missing_transport",
-                             "reason": f"capability {name} declares no transport (mcp, grpc or ros2)"})
-        elif not values or len(set(values)) != len(values) or any(v not in TRANSPORTS for v in values):
+    for name, values in capability_transports(manifest).items():
+        if not values or len(set(values)) != len(values) or any(v not in TRANSPORTS for v in values):
             problems.append({"type": "invalid_transport",
                              "reason": f"capability {name} transport must be mcp, grpc or ros2, or a list of them without repeats"})
     return problems
