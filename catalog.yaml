@@ -1,4 +1,12 @@
 packages:
+  - name: robonix.primitive.beingbeyond.d1_edu.arm
+    repo: https://github.com/syswonder/primitive-beingbeyond-d1_edu-arm-rbnx
+  - name: robonix.primitive.beingbeyond.d1_edu.hand
+    repo: https://github.com/syswonder/primitive-beingbeyond-d1_edu-hand-rbnx
+  - name: robonix.primitive.beingbeyond.d1_edu.camera
+    repo: https://github.com/syswonder/primitive-beingbeyond-d1_edu-camera-rbnx
+  - name: robonix.skill.beingbeyond.d1_edu.cube_grasp-rbnx
+    repo: https://github.com/syswonder/skill-cube_grasp-rbnx
   - name: robonix.primitive.dobot.nova5.arm
     repo: https://github.com/mikequ95/primitive-dobot-nova5-arm-rbnx
   - name: robonix.primitive.dobot.nova5.camera
@@ -184,6 +192,8 @@ packages:
   - name: robonix.skill.draw
     repo: https://github.com/syswonder/skill-draw-rbnx
 robots:
+  - name: robonix.robot.beingbeyond.d1_edu
+    repo: https://github.com/syswonder/robot-beingbeyond-d1_edu
   - name: robonix.robot.dobot.nova2
     repo: https://github.com/syswonder/robot-dobot-nova2
   - name: robonix.robot.dobot.nova5
