@@ -1686,7 +1686,9 @@ class CapabilityTransportTests(unittest.TestCase):
         ]}
         self.assertEqual(BUILD_CATALOG.capability_transports(manifest),
                          {"a/b/c": ["mcp"], "a/b/d": ["grpc", "ros2"]})
-        self.assertEqual(BUILD_CATALOG.transport_problems(manifest), [])
+        problems = BUILD_CATALOG.transport_problems(manifest)
+        self.assertEqual([p["type"] for p in problems], ["missing_transport"])
+        self.assertIn("a/b/e", problems[0]["reason"])
 
     def test_rejects_unknown_or_repeated_transports(self):
         for bad in ("http", ["grpc", "grpc"], []):

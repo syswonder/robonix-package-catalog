@@ -758,11 +758,19 @@ def capability_transports(manifest: dict) -> dict[str, list[str]]:
 
 
 def transport_problems(manifest: dict) -> list[dict]:
-    """A declared transport must be one the catalog knows. Leaving it out is
-    allowed: the page then simply shows no transport for that capability."""
+    """A capability must say how the package serves it, so the catalog can
+    tell readers without running the package."""
     problems = []
-    for name, values in capability_transports(manifest).items():
-        if not values or len(set(values)) != len(values) or any(v not in TRANSPORTS for v in values):
+    declared = capability_transports(manifest)
+    for cap in manifest.get("capabilities") or []:
+        name = cap.get("name") if isinstance(cap, dict) else None
+        if not isinstance(name, str):
+            continue
+        values = declared.get(name)
+        if values is None:
+            problems.append({"type": "missing_transport",
+                             "reason": f"capability {name} declares no transport (mcp, grpc or ros2)"})
+        elif not values or len(set(values)) != len(values) or any(v not in TRANSPORTS for v in values):
             problems.append({"type": "invalid_transport",
                              "reason": f"capability {name} transport must be mcp, grpc or ros2, or a list of them without repeats"})
     return problems
@@ -1555,10 +1563,12 @@ def collect_entry(
             problems += transport_problems(manifest)
     for problem in problems:
         # A new or changed entry has to fix this before it is merged; an
-        # entry already in the catalog is listed with a warning.
+        # entry already in the catalog is listed with a warning, except for
+        # a missing transport, which is too minor to show on its page.
         if not allow_name_mismatch:
             fail(f"{name}: {problem['reason']}")
-        catalog_warnings.append(problem)
+        if problem["type"] != "missing_transport":
+            catalog_warnings.append(problem)
     return {
         "name": name,
         "version": version,
