@@ -73,6 +73,14 @@ packages:
     repo: https://github.com/syswonder/primitive-wheeltec-lslidar_n10p-lidar-rbnx
   - name: robonix.service.object_detect
     repo: https://github.com/syswonder/service-object-detect-rbnx
+  - name: robonix.service.object_detect_for_arm
+    repo: https://github.com/syswonder/service-object-detect-for-arm-rbnx
+  - name: robonix.service.grasp_planning
+    repo: https://github.com/syswonder/service-grasp-planning-rbnx
+  - name: robonix.service.arm_manipulation
+    repo: https://github.com/syswonder/service-arm-manipulation-rbnx
+  - name: robonix.skill.pick
+    repo: https://github.com/syswonder/skill-pick-rbnx
   - name: robonix.service.grasp_pose
     repo: https://github.com/syswonder/service-grasp-pose-rbnx
   - name: robonix.service.piper_moveit
