@@ -199,6 +199,8 @@ packages:
     repo: https://github.com/syswonder/skill-write_text-rbnx
   - name: robonix.skill.draw
     repo: https://github.com/syswonder/skill-draw-rbnx
+  - name: robonix.skill.voice_nav  
+    repo: https://github.com/ppl3326/robonix-voice-nav
 robots:
   - name: robonix.robot.beingbeyond.d1_edu
     repo: https://github.com/syswonder/robot-beingbeyond-d1_edu
