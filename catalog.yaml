@@ -199,6 +199,8 @@ packages:
     repo: https://github.com/syswonder/skill-write_text-rbnx
   - name: robonix.skill.draw
     repo: https://github.com/syswonder/skill-draw-rbnx
+  - name: robonix.primitive.inspire.inspire_hand
+    repo: https://github.com/syswonder/primitive-inspire-rh56-hand-rbnx
 robots:
   - name: robonix.robot.beingbeyond.d1_edu
     repo: https://github.com/syswonder/robot-beingbeyond-d1_edu
@@ -268,3 +270,5 @@ robots:
     repo: https://github.com/syswonder/robot-aubo-i10h_b0
   - name: robonix.robot.hdu.cartesian
     repo: https://github.com/syswonder/robot-hdu-cartesian
+  - name: robonix.robot.inspire.rh56
+    repo: https://github.com/syswonder/robot-inspire-rh56
