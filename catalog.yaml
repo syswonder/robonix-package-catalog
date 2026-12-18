@@ -193,8 +193,8 @@ packages:
     repo: https://github.com/syswonder/primitive-jodell-rg-gripper-rbnx
   - name: robonix.skill.fruit_pick
     repo: https://github.com/syswonder/skill-fruit_pick-rbnx
-  - name: robonix.primitive.hdu.cartesian.plotter
-    repo: https://github.com/syswonder/primitive-hdu-cartesian-plotter-rbnx
+  - name: robonix.primitive.hdu.cass.plc
+    repo: https://github.com/syswonder/primitive-hdu-cass-plc-rbnx
   - name: robonix.skill.write_text
     repo: https://github.com/syswonder/skill-write_text-rbnx
   - name: robonix.skill.draw
@@ -272,3 +272,5 @@ robots:
     repo: https://github.com/syswonder/robot-hdu-cartesian
   - name: robonix.robot.inspire.rh56
     repo: https://github.com/syswonder/robot-inspire-rh56
+  - name: robonix.robot.lbbbd.ltg1000_b6
+    repo: https://github.com/syswonder/robot-lbbbd-ltg1000_b6
