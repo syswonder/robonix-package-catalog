@@ -131,6 +131,8 @@ packages:
     repo: https://github.com/syswonder/skill-vertical-grasp-object-rbnx
   - name: robonix.skill.hand_gesture
     repo: https://github.com/syswonder/skill-hand-gesture-rbnx
+  - name: robonix.skill.hand_pose
+    repo: https://github.com/syswonder/skill-hand-pose-rbnx
   - name: robonix.skill.dual_piper_initialize
     repo: https://github.com/syswonder/skill-dual-piper-initialize-rbnx
   - name: robonix.skill.dual_piper_transfer
