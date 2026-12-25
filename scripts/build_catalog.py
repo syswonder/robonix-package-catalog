@@ -2154,31 +2154,17 @@ def preview_sources(package: dict, root: str) -> tuple[str, str]:
 
 
 def render_hub_callout(href: str, *, compact: bool = False) -> str:
-    """Card directing visitors from the static GitHub index to the full Robonix Hub catalog."""
+    """Understated inline note directing visitors to the full Robonix Hub catalog."""
     safe_href = html.escape(href)
     if compact:
-        return f"""<div class="hub-callout hub-callout-compact d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4" role="note">
-        <div class="hub-callout-copy">
-          <span class="hub-callout-badge">Robonix Hub</span>
-          <span>Looking for bilingual (EN / 中文) details, full visual previews, and store features?</span>
-          <span class="hub-callout-zh">中英文详情、完整宣传图与商店功能请前往 Robonix Hub 目录。</span>
-        </div>
-        <a class="btn btn-primary btn-sm flex-shrink-0" href="{safe_href}">Open Robonix Hub {ICON_ARROW}</a>
+        return f"""<div class="hub-callout hub-callout-compact mb-4" role="note">
+        <span class="hub-callout-copy"><strong>Robonix Hub</strong> — Full bilingual listings, media previews, and deployment options live on Hub.</span>
+        <a class="section-more flex-shrink-0" href="{safe_href}">Open on Robonix Hub {ICON_ARROW}</a>
       </div>"""
-    return f"""<section class="hub-callout mt-4" aria-label="Robonix Hub">
-      <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
-        <div class="hub-callout-copy">
-          <div class="d-flex align-items-center gap-2 mb-2">
-            <span class="hub-callout-badge">Robonix Hub</span>
-            <span class="hub-callout-kicker">Full Catalog &amp; Store · 完整目录与商店</span>
-          </div>
-          <h2 class="h6 mb-1">Explore bilingual showcases, compatibility checks, and one-click installs on Robonix Hub</h2>
-          <p class="mb-1 text-secondary small">This site is the lightweight static index generated from GitHub. Visit Robonix Hub for full English &amp; Chinese package listings, visual previews, and interactive deployment tools.</p>
-          <p class="mb-0 hub-callout-zh">本站为基于 GitHub 自动生成的静态索引；需要中英文详细介绍、宣传图与完整目录商店功能，请跳转至 Robonix Hub 目录。</p>
-        </div>
-        <a class="btn btn-primary flex-shrink-0" href="{safe_href}">Open Robonix Hub {ICON_ARROW}</a>
-      </div>
-    </section>"""
+    return f"""<div class="hub-callout mt-4" role="note">
+      <span class="hub-callout-copy"><strong>Robonix Hub</strong> — This site is a lightweight static index from GitHub. Visit Hub for full bilingual listings, media previews, and deployment tools.</span>
+      <a class="section-more flex-shrink-0" href="{safe_href}">Open Robonix Hub {ICON_ARROW}</a>
+    </div>"""
 
 
 def render_entry_row(package: dict) -> str:
