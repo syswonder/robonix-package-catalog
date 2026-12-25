@@ -577,9 +577,8 @@ class PackagePathTests(unittest.TestCase):
             with self.subTest(path=path), self.assertRaises(SystemExit), \
                     mock.patch("sys.stderr", new=io.StringIO()):
                 BUILD_CATALOG.validate_catalog_entries([{**self.ENTRY, "path": path}])
-        robot = {**self.ENTRY, "name": "robonix.robot.example", "_catalog_type": "robot"}
-        with self.assertRaises(SystemExit), mock.patch("sys.stderr", new=io.StringIO()):
-            BUILD_CATALOG.validate_catalog_entries([robot])
+        robot = {**self.ENTRY, "name": "robonix.robot.example", "path": "robots/example", "_catalog_type": "robot"}
+        self.assertEqual(BUILD_CATALOG.validate_catalog_entries([robot])[0]["path"], "robots/example")
 
     def test_repository_path_pairs_and_names_are_unique(self):
         sibling = {**self.ENTRY, "name": "robonix.service.speech", "path": "services/speech"}
@@ -1701,3 +1700,96 @@ class CapabilityTransportTests(unittest.TestCase):
         self.assertEqual(BUILD_CATALOG.capability_item(package, "a/b/c"),
                          '<li>a/b/c <span class="cap-transport">gRPC</span> <span class="cap-transport">ROS 2</span></li>')
         self.assertEqual(BUILD_CATALOG.capability_item(package, "a/b/d"), "<li>a/b/d</li>")
+
+
+class MonorepoSourcesTests(unittest.TestCase):
+    REPO = "https://github.com/syswonder/robonix"
+
+    def test_discovers_packages_and_robots_from_monorepo_tree(self):
+        tree = {
+            "primitives/audio/alsa/package_manifest.yaml": "blob",
+            "primitives/camera/rtsp/tests/package_manifest.yaml": "blob",
+            "services/speech/package_manifest.yaml": "blob",
+            "services/speech/examples/demo/package_manifest.yaml": "blob",
+            "skills/explore/package_manifest.yaml": "blob",
+            "docs/package_manifest.yaml": "blob",
+            "robots/beingbeyond-d1/robonix_manifest.yaml": "blob",
+            "robots/agilex-ranger-piper/robonix_manifest.yaml": "blob",
+            "robots/agilex-ranger-piper/deploy/arm-grasp/robonix_manifest.yaml": "blob",
+            "robots/pal-tiago/deploy/webots/robonix_manifest.yaml": "blob",
+        }
+        pkg_dirs, robot_dirs = BUILD_CATALOG.discover_source_manifest_dirs(
+            tree, ["primitives", "services", "skills"], ["robots"]
+        )
+        self.assertEqual(
+            pkg_dirs,
+            ["primitives/audio/alsa", "services/speech", "skills/explore"],
+        )
+        self.assertEqual(
+            robot_dirs,
+            [
+                "robots/agilex-ranger-piper",
+                "robots/beingbeyond-d1",
+                "robots/pal-tiago/deploy/webots",
+            ],
+        )
+
+    def test_expand_sources_supersedes_duplicate_legacy_entries(self):
+        tree = {
+            "primitives/audio/alsa/package_manifest.yaml": "blob",
+            "robots/beingbeyond-d1/robonix_manifest.yaml": "blob",
+        }
+        files = {
+            "primitives/audio/alsa/package_manifest.yaml": "package:\n  name: robonix.primitive.audio.alsa\n",
+            "robots/beingbeyond-d1/robonix_manifest.yaml": "catalog:\n  name: robonix.robot.beingbeyond.d1\n",
+        }
+        raw = {
+            "sources": [{"repo": self.REPO, "packages": ["primitives"], "robots": ["robots"]}],
+            "packages": [
+                {"name": "robonix.primitive.audio.alsa", "repo": "https://github.com/syswonder/primitive-audio-driver-rbnx"},
+                {"name": "robonix.primitive.dobot.nova5.arm", "repo": "https://github.com/mikequ95/primitive-dobot-nova5-arm-rbnx"},
+            ],
+            "robots": [
+                {"name": "robonix.robot.beingbeyond.d1", "repo": "https://github.com/syswonder/robot-beingbeyond-d1"},
+                {"name": "robonix.robot.mirrorme.bpx", "repo": "https://github.com/mirrormerobotics/robot-mirrorme-bpx"},
+            ],
+        }
+        with mock.patch.object(BUILD_CATALOG, "load_remote_default_branch", return_value="dev"), \
+                mock.patch.object(BUILD_CATALOG, "load_remote_repository_tree", return_value=tree), \
+                mock.patch.object(BUILD_CATALOG, "raw_text", side_effect=lambda r, b, p: files[p]), \
+                mock.patch("sys.stderr", new=io.StringIO()):
+            entries = BUILD_CATALOG.expand_catalog_sources(raw)
+        by_name = {e["name"]: e for e in entries}
+        self.assertEqual(set(by_name), {
+            "robonix.primitive.audio.alsa",
+            "robonix.primitive.dobot.nova5.arm",
+            "robonix.robot.beingbeyond.d1",
+            "robonix.robot.mirrorme.bpx",
+        })
+        self.assertEqual(by_name["robonix.primitive.audio.alsa"]["repo"], self.REPO)
+        self.assertEqual(by_name["robonix.primitive.audio.alsa"]["path"], "primitives/audio/alsa")
+        self.assertEqual(by_name["robonix.robot.beingbeyond.d1"]["repo"], self.REPO)
+        self.assertEqual(by_name["robonix.robot.beingbeyond.d1"]["path"], "robots/beingbeyond-d1")
+
+    def test_monorepo_robot_local_dependency_resolves_inside_robot_path(self):
+        robot = {
+            "repo": self.REPO,
+            "default_branch": "dev",
+            "path": "robots/beingbeyond-d1",
+        }
+        loc1 = BUILD_CATALOG.dependency_repository_location(
+            robot, {"resolution": "robot_repository", "path": "./primitives/custom"}, "dev"
+        )
+        loc2 = BUILD_CATALOG.dependency_repository_location(
+            robot, {"resolution": "robonix_deploy", "path": "${ROBONIX_DEPLOY_DIR}/skills/pick"}, "dev"
+        )
+        self.assertEqual(loc1[:3], (self.REPO, "dev", "robots/beingbeyond-d1/./primitives/custom"))
+        self.assertEqual(loc2[:3], (self.REPO, "dev", "robots/beingbeyond-d1/skills/pick"))
+
+    def test_hub_callout_links_to_discover_and_package_detail(self):
+        card = BUILD_CATALOG.render_hub_callout(f"{BUILD_CATALOG.HUB_URL}/discover")
+        self.assertIn("https://hub.robonix.ai/discover", card)
+        self.assertIn("Robonix Hub", card)
+        compact = BUILD_CATALOG.render_hub_callout(f"{BUILD_CATALOG.HUB_URL}/discover", compact=True)
+        self.assertIn("hub-callout-compact", compact)
+        self.assertIn("https://hub.robonix.ai/discover", compact)

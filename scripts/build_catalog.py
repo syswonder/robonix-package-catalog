@@ -595,8 +595,147 @@ def parse_catalog(raw: dict) -> list[dict]:
     return entries
 
 
+def discover_source_manifest_dirs(
+    tree: dict[str, str],
+    pkg_roots: list[str],
+    robot_roots: list[str],
+) -> tuple[list[str], list[str]]:
+    """Select package and robot manifest directories from a monorepo tree."""
+    clean_pkg_roots = [r.strip("/") for r in pkg_roots if isinstance(r, str) and r.strip("/")]
+    clean_robot_roots = [r.strip("/") for r in robot_roots if isinstance(r, str) and r.strip("/")]
+
+    pkg_dirs: list[str] = []
+    for path, entry_type in tree.items():
+        if entry_type != "blob" or not path.endswith("/package_manifest.yaml"):
+            continue
+        directory = path[: -len("/package_manifest.yaml")]
+        if not any(directory.startswith(f"{root}/") for root in clean_pkg_roots):
+            continue
+        if any(seg in ("tests", "examples") for seg in directory.split("/")):
+            continue
+        pkg_dirs.append(directory)
+    pkg_dirs = sorted(set(pkg_dirs))
+
+    by_robot: dict[tuple[str, str], list] = {}
+    for path, entry_type in tree.items():
+        if entry_type != "blob" or not path.endswith("/robonix_manifest.yaml"):
+            continue
+        directory = path[: -len("/robonix_manifest.yaml")]
+        for root in clean_robot_roots:
+            prefix = f"{root}/"
+            if not directory.startswith(prefix):
+                continue
+            rest = directory[len(prefix) :]
+            segs = rest.split("/")
+            slot = by_robot.setdefault((root, segs[0]), [None, []])
+            if len(segs) == 1:
+                slot[0] = directory
+            elif len(segs) == 3 and segs[1] == "deploy":
+                slot[1].append(directory)
+
+    robot_dirs: list[str] = []
+    for key in sorted(by_robot):
+        root_dir, variants = by_robot[key]
+        if root_dir:
+            robot_dirs.append(root_dir)
+        else:
+            robot_dirs.extend(sorted(set(variants)))
+    return pkg_dirs, robot_dirs
+
+
+def expand_catalog_sources(raw: dict) -> list[dict]:
+    """Expand optional monorepo `sources:` entries and merge with manual entries.
+
+    Discovered monorepo entries take precedence over legacy manual entries with
+    the same catalog name so migrating a package or robot into the monorepo
+    never breaks catalog builds.
+    """
+    manual_entries = parse_catalog(raw)
+    sources = raw.get("sources") or []
+    if not sources:
+        return manual_entries
+    if not isinstance(sources, list):
+        fail("catalog.yaml sources must be a list when present")
+
+    discovered: list[dict] = []
+    for src_item in sources:
+        if not isinstance(src_item, dict):
+            fail("each catalog.yaml sources entry must be a mapping")
+        repo = src_item.get("repo")
+        if not isinstance(repo, str) or not repo.strip():
+            fail("catalog.yaml sources entry missing repo")
+        pkg_roots = src_item.get("packages") or []
+        robot_roots = src_item.get("robots") or []
+        if not isinstance(pkg_roots, list) or not isinstance(robot_roots, list):
+            fail(f"{repo}: sources packages and robots must be lists")
+        branch = load_remote_default_branch(repo)
+        tree = load_remote_repository_tree(repo, branch)
+        pkg_dirs, robot_dirs = discover_source_manifest_dirs(tree, pkg_roots, robot_roots)
+
+        def read_pkg(directory: str) -> dict | None:
+            text = raw_text(repo, branch, f"{directory}/package_manifest.yaml")
+            try:
+                manifest = yaml.safe_load(text) or {}
+            except yaml.YAMLError as err:
+                print(f"warning: {repo}@{branch}/{directory}/package_manifest.yaml: {err}", file=sys.stderr)
+                return None
+            pkg_meta = manifest.get("package") if isinstance(manifest, dict) else None
+            name = (pkg_meta.get("name") if isinstance(pkg_meta, dict) else None) or (
+                manifest.get("name") if isinstance(manifest, dict) else None
+            )
+            if not isinstance(name, str) or not name.strip():
+                return None
+            return {
+                "name": name.strip(),
+                "repo": repo,
+                "path": directory,
+                "_catalog_type": "package",
+            }
+
+        def read_robot(directory: str) -> dict | None:
+            text = raw_text(repo, branch, f"{directory}/robonix_manifest.yaml")
+            try:
+                manifest = yaml.safe_load(text) or {}
+            except yaml.YAMLError as err:
+                print(f"warning: {repo}@{branch}/{directory}/robonix_manifest.yaml: {err}", file=sys.stderr)
+                return None
+            cat_meta = manifest.get("catalog") if isinstance(manifest, dict) else None
+            name = cat_meta.get("name") if isinstance(cat_meta, dict) else None
+            if not isinstance(name, str) or not name.strip():
+                return None
+            return {
+                "name": name.strip(),
+                "repo": repo,
+                "path": directory,
+                "_catalog_type": "robot",
+                "manifest": "robonix_manifest.yaml",
+            }
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=COLLECT_WORKERS) as pool:
+            pkg_results = list(pool.map(read_pkg, pkg_dirs))
+            robot_results = list(pool.map(read_robot, robot_dirs))
+        discovered.extend(item for item in pkg_results if item is not None)
+        discovered.extend(item for item in robot_results if item is not None)
+
+    discovered_names = {entry["name"] for entry in discovered}
+    discovered_repo_paths = {(entry["repo"], entry.get("path", "")) for entry in discovered}
+    kept_manual: list[dict] = []
+    for entry in manual_entries:
+        if isinstance(entry, dict) and (
+            entry.get("name") in discovered_names
+            or (entry.get("repo"), entry.get("path", "")) in discovered_repo_paths
+        ):
+            print(
+                f"notice: monorepo source supersedes manual catalog.yaml entry {entry.get('name')}",
+                file=sys.stderr,
+            )
+            continue
+        kept_manual.append(entry)
+    return discovered + kept_manual
+
+
 def read_catalog(path: Path) -> list[dict]:
-    return parse_catalog(yaml.safe_load(path.read_text()) or {})
+    return expand_catalog_sources(yaml.safe_load(path.read_text()) or {})
 
 
 def catalog_entry_key(entry: dict) -> tuple[str, str, str, str, str] | None:
@@ -653,7 +792,7 @@ def catalog_baseline_keys(catalog_path: Path) -> set[tuple[str, str, str, str, s
         catalog_repo_path = catalog_path.name
     raw = load_remote_text(owner, repo, catalog_repo_path, base_ref, required=True)
     try:
-        baseline_entries = parse_catalog(yaml.safe_load(raw) or {})
+        baseline_entries = expand_catalog_sources(yaml.safe_load(raw) or {})
     except yaml.YAMLError as error:
         fail(f"base {catalog_repo_path} is invalid YAML: {error}")
     return {
@@ -1139,20 +1278,29 @@ def dependency_repository_location(
             relative_path,
             f"${{ROBONIX_SOURCE_PATH}} ({ROBONIX_SOURCE_REPO})",
         )
+    robot_dir = str(package.get("path") or "").strip("/")
     if resolution == "robonix_deploy":
         relative_path = ROBONIX_DEPLOY_RE.sub("", path, count=1)
+        full_path = posixpath.join(robot_dir, relative_path) if robot_dir else relative_path
+        root_desc = (
+            "${ROBONIX_DEPLOY_DIR} (the robot deployment directory)"
+            if robot_dir
+            else "${ROBONIX_DEPLOY_DIR} (the robot repository root)"
+        )
         return (
             package["repo"],
             package["default_branch"],
-            relative_path,
-            "${ROBONIX_DEPLOY_DIR} (the robot repository root)",
+            full_path,
+            root_desc,
         )
     if resolution == "robot_repository":
+        full_path = posixpath.join(robot_dir, path) if robot_dir else path
+        root_desc = "the robot deployment directory" if robot_dir else "the robot repository root"
         return (
             package["repo"],
             package["default_branch"],
-            path,
-            "the robot repository root",
+            full_path,
+            root_desc,
         )
     return None
 
@@ -1470,7 +1618,7 @@ def collect_entry(
             {
                 "section": "manifest",
                 "name": manifest_path,
-                "source": f"{repo}/blob/{branch}/{manifest_path}",
+                "source": f"{repo}/blob/{branch}/{posixpath.join(path, manifest_path) if path else manifest_path}",
                 "reason": (
                     f"{error} Showing last-known-good catalog metadata; "
                     "deployment dependencies cannot be inspected until the "
@@ -1676,8 +1824,6 @@ def validate_catalog_entries(entries: list) -> list[dict]:
             fail(f"{name}: catalog package entry missing repo")
         path = entry.get("path", "")
         if "path" in entry:
-            if entry.get("_catalog_type") == "robot" or name.startswith("robonix.robot."):
-                fail(f"{name}: path is only supported for packages")
             if not isinstance(path, str) or not path or path != path.strip() \
                     or "\\" in path or WINDOWS_ABSOLUTE_RE.match(path) \
                     or any(part in ("", ".", "..") for part in path.split("/")):
@@ -1726,6 +1872,7 @@ def write_api(path: Path, data) -> None:
 SITE_URL = "https://packages.robonix.ai"
 CATALOG_REPO = "https://github.com/syswonder/robonix-package-catalog"
 DOCS_URL = "https://book.robonix.ai/"
+HUB_URL = "https://hub.robonix.ai"
 
 # One sentence per provider kind, in the vocabulary the developer guide uses:
 # capabilities are the interface, contracts are their shape, and primitive /
@@ -2006,6 +2153,34 @@ def preview_sources(package: dict, root: str) -> tuple[str, str]:
     return "", ""
 
 
+def render_hub_callout(href: str, *, compact: bool = False) -> str:
+    """Card directing visitors from the static GitHub index to the full Robonix Hub catalog."""
+    safe_href = html.escape(href)
+    if compact:
+        return f"""<div class="hub-callout hub-callout-compact d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4" role="note">
+        <div class="hub-callout-copy">
+          <span class="hub-callout-badge">Robonix Hub</span>
+          <span>Looking for bilingual (EN / 中文) details, full visual previews, and store features?</span>
+          <span class="hub-callout-zh">中英文详情、完整宣传图与商店功能请前往 Robonix Hub 目录。</span>
+        </div>
+        <a class="btn btn-primary btn-sm flex-shrink-0" href="{safe_href}">Open Robonix Hub {ICON_ARROW}</a>
+      </div>"""
+    return f"""<section class="hub-callout mt-4" aria-label="Robonix Hub">
+      <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
+        <div class="hub-callout-copy">
+          <div class="d-flex align-items-center gap-2 mb-2">
+            <span class="hub-callout-badge">Robonix Hub</span>
+            <span class="hub-callout-kicker">Full Catalog &amp; Store · 完整目录与商店</span>
+          </div>
+          <h2 class="h6 mb-1">Explore bilingual showcases, compatibility checks, and one-click installs on Robonix Hub</h2>
+          <p class="mb-1 text-secondary small">This site is the lightweight static index generated from GitHub. Visit Robonix Hub for full English &amp; Chinese package listings, visual previews, and interactive deployment tools.</p>
+          <p class="mb-0 hub-callout-zh">本站为基于 GitHub 自动生成的静态索引；需要中英文详细介绍、宣传图与完整目录商店功能，请跳转至 Robonix Hub 目录。</p>
+        </div>
+        <a class="btn btn-primary flex-shrink-0" href="{safe_href}">Open Robonix Hub {ICON_ARROW}</a>
+      </div>
+    </section>"""
+
+
 def render_entry_row(package: dict) -> str:
     """One card in a listing.
 
@@ -2120,6 +2295,7 @@ def render_listing_page(
         <h1 class="h3 mb-2">{html.escape(title)}</h1>
         <p class="text-secondary mb-0" style="max-width: 62ch">{html.escape(lede)}</p>
       </header>
+      {render_hub_callout(f"{HUB_URL}/discover", compact=True)}
       <div class="row g-4" data-listing="{html.escape(noun)}">
         <aside class="col-lg-3">
           <div class="facets">
@@ -2278,6 +2454,7 @@ def render_home(public_dir: Path, generated_at: str, packages: list[dict]) -> No
             <div class="rail-links">
               <a class="rail-link" href="submit/">{ICON_PLUS}<span>Submit a package</span></a>
               <a class="rail-link" href="api/view/">{ICON_JSON}<span>Catalog API</span></a>
+              <a class="rail-link" href="{HUB_URL}/discover">{ICON_ARROW}<span>Robonix Hub</span></a>
               <a class="rail-link" href="{DOCS_URL}">{ICON_ARROW}<span>Documentation</span></a>
             </div>
           </nav>"""
@@ -2313,6 +2490,8 @@ def render_home(public_dir: Path, generated_at: str, packages: list[dict]) -> No
         <a class="btn btn-outline-secondary" href="submit/">{ICON_PLUS} Submit a package</a>
       </div>
     </section>
+
+    {render_hub_callout(f"{HUB_URL}/discover")}
 
     <section class="mt-5">
       <div class="section-head d-flex flex-wrap align-items-baseline justify-content-between gap-3 mb-3">
@@ -2923,7 +3102,8 @@ def render_package_pages(public_dir: Path, generated_at: str, packages: list[dic
         <p class="detail-desc mt-3 mb-0">{html.escape(p['description'])}</p>
         {warning_block}
         <div class="d-flex flex-wrap gap-2 mt-4">
-          <a class="btn btn-primary" href="{html.escape(repo_href)}">{ICON_GITHUB} View source</a>
+          <a class="btn btn-primary" href="{html.escape(f'{HUB_URL}/package/' + urllib.parse.quote(p['name'], safe=''))}">Open in Robonix Hub {ICON_ARROW}</a>
+          <a class="btn btn-outline-secondary" href="{html.escape(repo_href)}">{ICON_GITHUB} View source</a>
           <a class="btn btn-outline-secondary" href="{html.escape(readme_href)}">Open README on GitHub</a>
           <a class="btn btn-outline-secondary" href="{api_href}">{ICON_JSON} JSON</a>
         </div>

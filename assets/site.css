@@ -1104,3 +1104,42 @@ html { scroll-behavior: smooth; }
   ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
   * { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
 }
+
+/* Robonix Hub catalog callout card */
+.hub-callout {
+  background: var(--bs-secondary-bg);
+  border: 1px solid var(--bs-border-color);
+  border-left: 3px solid var(--link);
+  border-radius: var(--bs-border-radius-lg);
+  padding: 1rem 1.25rem;
+}
+.hub-callout-compact {
+  padding: 0.75rem 1rem;
+}
+.hub-callout-copy {
+  min-width: 0;
+  font-size: 0.92rem;
+}
+.hub-callout-badge {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  padding: 0.14rem 0.5rem;
+  border-radius: 999px;
+  background: var(--bs-tertiary-bg);
+  border: 1px solid var(--bs-border-color);
+  color: var(--bs-emphasis-color);
+  margin-right: 0.4rem;
+}
+.hub-callout-kicker {
+  font-size: 0.8rem;
+  color: var(--bs-secondary-color);
+}
+.hub-callout-zh {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: 0.82rem;
+  color: var(--bs-secondary-color);
+}
