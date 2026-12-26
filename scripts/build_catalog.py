@@ -747,7 +747,7 @@ def catalog_entry_key(entry: dict) -> tuple[str, str, str, str, str] | None:
     if not isinstance(name, str) or not isinstance(repo, str):
         return None
     catalog_type = entry.get("_catalog_type") or (
-        "robot" if name.startswith("robonix.robot.") else "package"
+        "robot" if (len(name.split(".")) >= 2 and name.split(".")[1] == "robot") else "package"
     )
     manifest = entry.get("manifest")
     if manifest is None:
@@ -916,6 +916,26 @@ def transport_problems(manifest: dict) -> list[dict]:
 
 
 KINDS = ("primitive", "service", "skill")
+
+
+def infer_kind(name: str, catalog_type: str, cap_names: list[str] | None = None) -> str:
+    """Infer catalog kind for dot-separated `<org>.<layer>.<name...>` names."""
+    if catalog_type == "robot":
+        return "robot"
+    parts = [part for part in name.split(".") if part]
+    if len(parts) >= 2 and parts[1] in KINDS:
+        return parts[1]
+    if name.startswith("robonix.") and len(parts) >= 2:
+        return parts[1]
+    if cap_names:
+        inferred = {
+            c.split("/")[1]
+            for c in cap_names
+            if c.startswith("robonix/") and len(c.split("/")) >= 3 and c.split("/")[1] in KINDS
+        }
+        if len(inferred) == 1:
+            return next(iter(inferred))
+    return ""
 
 
 def layout_problems(kind: str, cap_names: list[str], root_caps: list[str] | None,
@@ -1692,7 +1712,7 @@ def collect_entry(
         )
         cap_names = collect_capabilities(name, manifest)
         deploy_dependencies = []
-    kind = name.split(".")[1] if name.startswith("robonix.") and "." in name else ""
+    kind = infer_kind(name, catalog_type, cap_names)
     problems = []
     if catalog_type != "robot":
         root_caps = None

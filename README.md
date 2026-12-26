@@ -22,11 +22,11 @@ To register an external repository, add a single `name` + `repo` entry to the ap
 
 ```yaml
 packages:
-  - name: robonix.skill.acme.table_tidy
+  - name: acme.skill.table_tidy
     repo: https://github.com/your-org/skill-table-tidy-rbnx
 
 robots:
-  - name: robonix.robot.acme.rover_v1
+  - name: acme.robot.rover_v1
     repo: https://github.com/your-org/robot-acme-rover
 ```
 
@@ -34,12 +34,12 @@ If an external repository hosts multiple packages in subdirectories, add an opti
 
 ```yaml
 packages:
-  - name: robonix.service.acme.custom_planner
+  - name: acme.service.custom_planner
     repo: https://github.com/your-org/acme-robonix-packages
     path: services/custom_planner
 ```
 
-All package metadata (version, description, license, contracts, README, artwork) is read from the repository's `package_manifest.yaml` or `robonix_manifest.yaml`. Package IDs must follow `robonix.<layer>.<name>` (no `com.` prefix).
+All package metadata (version, description, license, contracts, README, artwork) is read from the repository's `package_manifest.yaml` or `robonix_manifest.yaml`. Package IDs use dot-separated format `<org>.<layer>.<name...>` where `<layer>` is `primitive`, `service`, `skill`, or `robot`, followed by your own name and optional dot-separated suffixes: external organizations use their own `<org>` prefix (e.g. `acme.primitive.rover.chassis`, `acme.robot.rover`), while official in-tree Robonix packages use `robonix.<layer>.<name...>` (no `com.` prefix).
 
 ## Website
 
