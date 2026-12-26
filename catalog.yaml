@@ -115,8 +115,6 @@ robots:
     repo: https://github.com/mirrormerobotics/robot-mirrorme-bpx
   - name: robonix.robot.yahboom.rosmaster_x3
     repo: https://github.com/luoyg0831-a11y/robot-yahboom-rosmaster-x3
-  - name: robonix.robot.deep_robotics.lite3
-    repo: https://github.com/syswonder/robot-deep_robotics-lite3
   - name: robonix.robot.wheeltec.r550
     repo: https://github.com/syswonder/robot-wheeltec-r550
   - name: robonix.robot.unitree.go2_mujoco
