@@ -1,43 +1,45 @@
 # Robonix Package Catalog
 
-This repository is the Robonix community package catalog. Browse it at
-**https://packages.robonix.ai/**.
+This repository is the index behind **https://packages.robonix.ai/** and **Robonix Hub** (**https://hub.robonix.ai/** / **https://hub.robonix.cn/**).
 
-Package source and robot deployment manifests stay in their own GitHub
-repositories. The only manual catalog input is the root-level
-[`catalog.yaml`](catalog.yaml). Ordinary packages go under `packages:`;
-whole-robot deploy repositories go under `robots:`:
+## Where should I submit my contribution?
+
+Choose **either** the Robonix monorepo (`syswonder/robonix`) **or** this catalog (`catalog.yaml`) — you do **not** need to submit to both:
+
+| What you built | Where to submit | How it appears in Catalog & Hub |
+| --- | --- | --- |
+| **Shared hardware primitive** (camera, LiDAR, IMU, arm, gripper, hand, chassis) | PR to [`syswonder/robonix`](https://github.com/syswonder/robonix) under `primitives/<category>/<name>/` | Auto-discovered from `sources:` once merged — do **not** add to `catalog.yaml` |
+| **Shared service** (mapping, navigation, manipulation, speech, verifier, etc.) | PR to [`syswonder/robonix`](https://github.com/syswonder/robonix) under `services/<name>/` | Auto-discovered from `sources:` once merged — do **not** add to `catalog.yaml` |
+| **Core built-in skill** or **reference robot deployment** | PR to [`syswonder/robonix`](https://github.com/syswonder/robonix) under `skills/<name>/` or `robots/<vendor-model>/` | Auto-discovered from `sources:` once merged — do **not** add to `catalog.yaml` |
+| **Third-party / community skill, custom application, incentive program entry, or externally maintained primitive / service / robot** | Host in your own GitHub repo and open a PR adding one entry to [`catalog.yaml`](catalog.yaml) | Indexed directly from your repository's manifest and README |
+
+## How `catalog.yaml` works
+
+1. **`sources:` (automatic discovery)**: scans the default branch of `syswonder/robonix` (`primitives/`, `services/`, `skills/`, and `robots/`). Everything maintained in-tree is indexed automatically.
+2. **`packages:` and `robots:` (external repositories)**: registers third-party and standalone community packages or whole-robot deployments hosted outside `syswonder/robonix`.
+
+To register an external repository, add a single `name` + `repo` entry to the appropriate section in [`catalog.yaml`](catalog.yaml):
 
 ```yaml
 packages:
-  - name: robonix.service.mapping
-    repo: https://github.com/syswonder/service-map-rbnx
+  - name: robonix.skill.acme.table_tidy
+    repo: https://github.com/your-org/skill-table-tidy-rbnx
 
 robots:
-  - name: robonix.robot.agilex.ranger_mini_v3
-    repo: https://github.com/syswonder/robot-agilex-ranger_mini_v3
+  - name: robonix.robot.acme.rover_v1
+    repo: https://github.com/your-org/robot-acme-rover
 ```
 
-To submit a community package or robot deployment, add one `name` + `repo`
-entry to the correct section in `catalog.yaml`. That is the whole submission:
-everything else on the website is derived from the manifest in your own
-repository.
-
-Use optional `path:` for packages kept in a directory of a larger repository,
-such as the services that ship with Robonix:
+If an external repository hosts multiple packages in subdirectories, add an optional `path:` (no leading or trailing slash):
 
 ```yaml
 packages:
-  - name: robonix.service.memsearch
-    repo: https://github.com/syswonder/robonix
-    path: services/memsearch
+  - name: robonix.service.acme.custom_planner
+    repo: https://github.com/your-org/acme-robonix-packages
+    path: services/custom_planner
 ```
 
-The path has no leading or trailing slash. The manifest (including a `manifest:`
-override), README, artwork, and package-defined contracts are read relative to
-that directory. Several packages can share a repository with different paths;
-each name and `(repo, path)` pair must be unique. Robot entries stay at the
-repository root.
+All package metadata (version, description, license, contracts, README, artwork) is read from the repository's `package_manifest.yaml` or `robonix_manifest.yaml`. Package IDs must follow `robonix.<layer>.<name>` (no `com.` prefix).
 
 ## Website
 

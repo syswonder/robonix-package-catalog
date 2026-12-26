@@ -1,6 +1,8 @@
-# Built-in packages and robots are discovered automatically from the
-# Robonix monorepo default branch. Only external repositories and
-# standalone legacy packages not yet migrated to the monorepo are listed below.
+# Built-in primitives, services, skills, and reference robots are discovered
+# automatically from the Robonix monorepo default branch via `sources:`.
+#
+# Only external/community repositories and legacy standalone packages not yet
+# migrated into syswonder/robonix belong in `packages:` and `robots:` below.
 sources:
   - repo: https://github.com/syswonder/robonix
     packages:
@@ -10,12 +12,6 @@ sources:
     robots:
       - robots
 packages:
-  - name: robonix.primitive.beingbeyond.d1_edu.arm
-    repo: https://github.com/syswonder/primitive-beingbeyond-d1_edu-arm-rbnx
-  - name: robonix.primitive.beingbeyond.d1_edu.hand
-    repo: https://github.com/syswonder/primitive-beingbeyond-d1_edu-hand-rbnx
-  - name: robonix.primitive.beingbeyond.d1_edu.camera
-    repo: https://github.com/syswonder/primitive-beingbeyond-d1_edu-camera-rbnx
   - name: robonix.skill.beingbeyond.d1_edu.cube_grasp-rbnx
     repo: https://github.com/syswonder/skill-cube_grasp-rbnx
   - name: robonix.primitive.dobot.nova5.arm
@@ -24,34 +20,16 @@ packages:
     repo: https://github.com/mikequ95/primitive-dobot-nova5-camera-rbnx
   - name: robonix.skill.dobot.nova5.pick_return
     repo: https://github.com/mikequ95/skill-nova5-pick-return-rbnx
-  - name: robonix.skill.unitree.go2.sport_actions
-    repo: https://github.com/syswonder/skill-unitree-go2-sport-actions-rbnx
   - name: robonix.primitive.mirrorme.bpx.quadruped
     repo: https://github.com/mirrormerobotics/primitive-mirrorme-bpx-quadruped-rbnx
   - name: robonix.skill.internvla_navigation
     repo: https://github.com/syswonder/skill-internvla-navigation-rbnx
-  - name: robonix.primitive.agilex.ranger_mini_v3.chassis
-    repo: https://github.com/syswonder/primitive-agilex-ranger_mini_v3-chassis-rbnx
-  - name: robonix.primitive.deep_robotics.lite3.quadruped
-    repo: https://github.com/syswonder/primitive-deep_robotics-lite3_quadruped
   - name: robonix.primitive.deep_robotics.lite3.description
     repo: https://github.com/syswonder/primitive-deep_robotics-lite3_description
-  - name: robonix.primitive.intel.realsense_d435i.camera
-    repo: https://github.com/syswonder/primitive-intel-realsense_d435i-camera-rbnx
-  - name: robonix.primitive.livox.mid360.lidar
-    repo: https://github.com/syswonder/primitive-livox-mid360-lidar-rbnx
-  - name: robonix.primitive.livox.mid360.imu
-    repo: https://github.com/syswonder/primitive-livox-mid360-imu-rbnx
-  - name: robonix.primitive.orbbec.gemini330.camera
-    repo: https://github.com/syswonder/primitive-orbbec-camera
   - name: robonix.primitive.yahboom.rosmaster_x3.safe_move
     repo: https://github.com/luoyg0831-a11y/robonix-rosmaster-x3-safe-move
-  - name: robonix.service.mapping
-    repo: https://github.com/syswonder/service-map-rbnx
   - name: robonix.service.pcld2lscan
     repo: https://github.com/syswonder/service-pcld2lscan-rbnx
-  - name: robonix.primitive.orbbec.dabai_dcw.camera
-    repo: https://github.com/syswonder/primitive-orbbec-dabai_dcw-camera-rbnx
   - name: robonix.primitive.agilex.piper.description
     repo: https://github.com/syswonder/primitive-agilex-piper-description-rbnx
   - name: robonix.primitive.agilex.piper.handeye
@@ -64,22 +42,12 @@ packages:
     repo: https://github.com/syswonder/service-object-detect-for-arm-rbnx
   - name: robonix.service.grasp_pose
     repo: https://github.com/syswonder/service-grasp-pose-rbnx
-  - name: robonix.service.piper_moveit
-    repo: https://github.com/syswonder/service-piper-moveit-rbnx
   - name: robonix.service.roboarm.ik
     repo: https://github.com/syswonder/service-roboarm-ik-rbnx
   - name: robonix.skill.pick.vertical_grasp
     repo: https://github.com/syswonder/skill-pick-vertical-grasp-rbnx
   - name: robonix.skill.vla.openvla
     repo: https://github.com/syswonder/skill-vla-openvla-rbnx
-  - name: robonix.primitive.syswonder.minecraft_bot
-    repo: https://github.com/syswonder/primitive-syswonder-minecraft_bot-rbnx
-  - name: robonix.service.minecraft_costmap
-    repo: https://github.com/syswonder/service-minecraft-costmap-rbnx
-  - name: robonix.service.minecraft_navigation
-    repo: https://github.com/syswonder/service-minecraft-navigation-rbnx
-  - name: robonix.skill.minecraft_explore
-    repo: https://github.com/syswonder/skill-minecraft-explore-rbnx
   - name: robonix.service.navigation.computing_optimization
     repo: https://github.com/i6bimua/service-navigation-computing-optimization-rbnx
   - name: robonix.service.memory.action_retrieval
@@ -94,10 +62,6 @@ packages:
     repo: https://github.com/syswonder/skill-room-check-rbnx
   - name: robonix.skill.find_item
     repo: https://github.com/syswonder/skill-find-item-rbnx
-  - name: robonix.primitive.beingbeyond.d1.hand
-    repo: https://github.com/syswonder/primitive-beingbeyond-d1-hand-rbnx
-  - name: robonix.primitive.beingbeyond.d1.camera
-    repo: https://github.com/syswonder/primitive-beingbeyond-d1-camera-rbnx
   - name: robonix.skill.vertical_grasp_object
     repo: https://github.com/syswonder/skill-vertical-grasp-object-rbnx
   - name: robonix.skill.hand_gesture
@@ -116,20 +80,12 @@ packages:
     repo: https://github.com/1020559180/primitive-dji-msdk-flight-rbnx
   - name: robonix.service.fire_detect
     repo: https://github.com/1020559180/service-fire-detect-rbnx
-  - name: robonix.primitive.jaka.mini.arm_hand
-    repo: https://github.com/syswonder/primitive-jaka-mini_with_linker_hand_o6-arm_hand-rbnx
   - name: robonix.skill.jaka_grasp
     repo: https://github.com/syswonder/skill-jaka-grasp-rbnx
-  - name: robonix.primitive.jaka.lumi.body
-    repo: https://github.com/syswonder/primitive-jaka-lumi-body-rbnx
-  - name: robonix.primitive.linkerhand.o6.hand
-    repo: https://github.com/syswonder/primitive-linkerhand-o6-hand-rbnx
   - name: robonix.primitive.piper_with_linkerhand.description
     repo: https://github.com/syswonder/primitive-agilex-piper_with_linkerhand-description-rbnx
   - name: robonix.skill.pick.flat_grasp
     repo: https://github.com/syswonder/skill-pick-flat-grasp-rbnx
-  - name: robonix.primitive.deep_robotics.lynx_s10.lidar
-    repo: https://github.com/syswonder/primitive-deep_robotics-lynx_s10-lidar-rbnx
   - name: robonix.skill.qmzs.grasp
     repo: https://github.com/syswonder/skill-qmzs-grasp-rbnx
   - name: robonix.skill.wrist_vlm_grasp
@@ -138,18 +94,8 @@ packages:
     repo: https://github.com/syswonder/service-grasp-geometry-rbnx
   - name: robonix.skill.pick.depth_grasp
     repo: https://github.com/syswonder/skill-pick-depth-grasp-rbnx
-  - name: robonix.primitive.deep_robotics.lynx_s10.quadruped
-    repo: https://github.com/syswonder/primitive-deep_robotics-lynx_s10-quadruped-rbnx
-  - name: robonix.primitive.aubo.i5h.arm
-    repo: https://github.com/syswonder/primitive-aubo-i5h-arm-rbnx
-  - name: robonix.primitive.aubo.i10h.arm
-    repo: https://github.com/syswonder/primitive-aubo-i10h-arm-rbnx
-  - name: robonix.primitive.aubo.c3.arm
-    repo: https://github.com/syswonder/primitive-aubo-c3-arm-rbnx
   - name: robonix.skill.fruit_pick
     repo: https://github.com/syswonder/skill-fruit_pick-rbnx
-  - name: robonix.primitive.hdu.cartesian.plotter
-    repo: https://github.com/syswonder/primitive-hdu-cartesian-plotter-rbnx
   - name: robonix.skill.write_text
     repo: https://github.com/syswonder/skill-write_text-rbnx
   - name: robonix.skill.draw
@@ -157,8 +103,6 @@ packages:
   - name: robonix.primitive.inspire.inspire_hand
     repo: https://github.com/syswonder/primitive-inspire-rh56-hand-rbnx
 robots:
-  - name: robonix.robot.beingbeyond.d1_edu
-    repo: https://github.com/syswonder/robot-beingbeyond-d1_edu
   - name: robonix.robot.dobot.nova2
     repo: https://github.com/syswonder/robot-dobot-nova2
   - name: robonix.robot.dobot.nova5
@@ -193,7 +137,5 @@ robots:
     repo: https://github.com/syswonder/robot-aubo-i5h
   - name: robonix.robot.unitree.r1
     repo: https://github.com/syswonder/robot-unitree-r1
-  - name: robonix.robot.hdu.cartesian
-    repo: https://github.com/syswonder/robot-hdu-cartesian
   - name: robonix.robot.inspire.rh56
     repo: https://github.com/syswonder/robot-inspire-rh56
