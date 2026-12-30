@@ -102,6 +102,8 @@ packages:
     repo: https://github.com/syswonder/skill-draw-rbnx
   - name: robonix.primitive.inspire.inspire_hand
     repo: https://github.com/syswonder/primitive-inspire-rh56-hand-rbnx
+  - name: robonix.primitive.xiuos.arm
+    repo: https://github.com/yangtuo250/primitive-xiuos-arm-rbnx
 robots:
   - name: robonix.robot.dobot.nova2
     repo: https://github.com/syswonder/robot-dobot-nova2
